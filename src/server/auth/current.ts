@@ -18,10 +18,14 @@ export async function getActor(): Promise<Actor | null> {
   return (await getSession())?.actor ?? null;
 }
 
-/** Only accept same-site relative paths as post-login destinations (prevents open redirects). */
+/**
+ * Only accept same-site relative paths as post-login destinations (prevents open redirects).
+ * Control characters and backslashes are refused because browsers drop tabs/newlines from URLs
+ * and read "\" as "/": "/\t/evil.example" would otherwise become "//evil.example".
+ */
 export function safeNextPath(value: unknown, fallback = '/account'): string {
   if (typeof value !== 'string') return fallback;
-  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\') || value.includes('://')) return fallback;
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('://') || /[\u0000-\u001f\u007f\\]/.test(value)) return fallback;
   return value.slice(0, 300);
 }
 
