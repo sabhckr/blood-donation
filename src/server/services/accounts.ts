@@ -7,6 +7,7 @@ import { randomToken, sha256 } from '../domain/ids';
 import { AppError, conflict, forbidden, isUniqueViolation, validationError } from '../errors';
 import type { Actor } from '../policy';
 import { isAdmin } from '../policy';
+import { enforceRateLimit } from '../security/rate-limit';
 import { isWeakPassword } from '../validation';
 import { audit } from './audit';
 
@@ -141,8 +142,12 @@ export async function listSessions(userId: string) {
     .orderBy(desc(sessions.lastSeenAt));
 }
 
-/** Re-authentication for sensitive actions (exports, deletion, password change). */
+/**
+ * Re-authentication for sensitive actions (exports, deletion, password change). Limited per
+ * account like sign-in, so a stolen session cannot be used to guess the password without limit.
+ */
 export async function confirmPassword(userId: string, password: string): Promise<boolean> {
+  await enforceRateLimit('reauth', userId);
   const [user] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, userId));
   if (!user) return false;
   return verifyPassword(password, user.hash);
@@ -151,6 +156,7 @@ export async function confirmPassword(userId: string, password: string): Promise
 export async function changePassword(actor: Actor, currentPassword: string, newPassword: string, keepSessionId: string | null, meta: ClientMeta = {}) {
   const [user] = await db.select().from(users).where(eq(users.id, actor.userId));
   if (!user) throw forbidden();
+  await enforceRateLimit('reauth', user.id);
   if (!(await verifyPassword(currentPassword, user.passwordHash))) throw validationError({ currentPassword: 'wrongPassword' });
   if (isWeakPassword(newPassword, user.phone)) throw validationError({ newPassword: 'passwordWeak' });
   const passwordHash = await hashPassword(newPassword);

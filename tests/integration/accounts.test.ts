@@ -7,6 +7,7 @@ import {
   authenticate,
   changePassword,
   checkResetToken,
+  confirmPassword,
   createSession,
   getActorBySessionToken,
   issuePasswordReset,
@@ -82,6 +83,20 @@ describe('accounts and sessions', () => {
     expect(await getActorBySessionToken(a.token)).not.toBeNull();
     expect(await getActorBySessionToken(b.token)).toBeNull();
     await expect(changePassword(toActor(user, null), 'not-it-123', 'Another2026x', null)).rejects.toMatchObject({ fieldErrors: { currentPassword: 'wrongPassword' } });
+  });
+
+  it('limits password re-checks, so a signed-in session cannot guess the password without limit', async () => {
+    const { user, actor } = await makeUser();
+    for (let i = 0; i < 10; i++) {
+      await expect(changePassword(actor, `wrong-${i}-xx`, 'NewPass2026x', null)).rejects.toMatchObject({ fieldErrors: { currentPassword: 'wrongPassword' } });
+    }
+    // Even the right password is refused until the window passes.
+    await expectAppError(changePassword(actor, PASSWORD, 'NewPass2026x', null), 'rate_limited');
+    await expectAppError(confirmPassword(user.id, PASSWORD), 'rate_limited');
+
+    const other = await makeUser('Other');
+    for (let i = 0; i < 10; i++) expect(await confirmPassword(other.user.id, `wrong-${i}-xx`)).toBe(false);
+    await expectAppError(confirmPassword(other.user.id, PASSWORD), 'rate_limited');
   });
 
   it('admin reset links work once, expire, and sign out everywhere', async () => {

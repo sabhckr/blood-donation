@@ -12,6 +12,8 @@ export interface RateLimitRule {
 /** Named rules so limits are reviewed in one place. */
 export const RATE_LIMITS = {
   signIn: { limit: 10, windowSeconds: 15 * 60 },
+  /** Password re-checks by a signed-in user (change password, deactivate, delete, role change, export). */
+  reauth: { limit: 10, windowSeconds: 15 * 60 },
   register: { limit: 5, windowSeconds: 60 * 60 },
   phoneReveal: { limit: 20, windowSeconds: 24 * 60 * 60 },
   contactRequest: { limit: 10, windowSeconds: 24 * 60 * 60 },

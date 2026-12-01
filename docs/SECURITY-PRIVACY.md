@@ -13,7 +13,7 @@
 | Output encoding | React escapes all text; no `dangerouslySetInnerHTML` | — |
 | Mass assignment | Services accept explicit typed inputs and copy named fields; role, verification, status and counts are never taken from forms | services |
 | Authorization | Central rules in `policy.ts`; every service re-checks; other people's records answer *not found* (IDOR); admin pages 404 for non-admins | `policy.ts`, `docs/PERMISSIONS.md` |
-| Rate limits | Postgres fixed windows: sign-in, registration, number reveals, contact requests, blood requests, reports, community registration, search, exports, password resets | `security/rate-limit.ts` |
+| Rate limits | Postgres fixed windows: sign-in, registration, number reveals, contact requests, blood requests, reports, community registration, search, exports, password resets, password re-checks by signed-in users (10 per 15 minutes per account) | `security/rate-limit.ts` |
 | Duplicates | Unique phone/email; one live donation per day/type; one open request per phone/group/district/day; one pending contact request per pair; duplicate-donor review queue for admins | schema, `services/admin.ts` |
 | Audit | Security-relevant actions logged with actor, role, target and non-sensitive metadata; keys that look like phone/password/token are dropped automatically; IPs stored only as keyed hashes | `services/audit.ts` |
 | Exports | Admin only, password re-entry, rate limited, logged; no phone numbers, dates of birth or localities in any export | `services/admin.ts#exportData` |
